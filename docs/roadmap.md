@@ -1,0 +1,31 @@
+# Hoja de ruta
+
+Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
+
+## Fase 0: esqueleto
+
+- [x] Esqueleto desde empresas-ecuador: `uv`, ruff, pytest, CLI y `nucleo/` (2026-11-30).
+- [x] `sql/01` y `sql/02`: esquemas, cuarentena y dimensiones comunes (`dim_ubicacion_reportada`, `dim_dominio_estadistico`, `dim_categoria`, `dim_indicador`).
+- [x] Tests: ninguna migración escribe en `ref` ni en los esquemas de bancos; todo `hogares` tiene `COMMENT`; ninguna regla ERROR falla (integración).
+- [ ] CI (lint + test).
+- [ ] Corrida programada (`scripts/actualizar.ps1`), como en empresas-ecuador.
+
+## Fase 1: fuentes P1 (2026-11-30)
+
+- [x] Perfil de cada fuente (`docs/fuentes/`) y modelo aprobado con D1–D5 (decisiones H2–H7).
+- [x] Proyecciones de población, remesas, MIES, Registro Social, salarios (IEM), canasta, IPC, ENEMDU anual y diciembre, censo 2022 (`sql/03`–`sql/10`).
+- [ ] **Pedidos a empresas-ecuador para `ref`** (ver `docs/modelo_propuesto.md` §6):
+  - [ ] correspondencias de los 8 códigos de parroquia sin equivalente en la DPA 2026: `011551`, `100300`, `130400`, `140157`, `170202`, `170203`, `220254`, `230200`;
+  - [ ] `ref.dim_pais` + `ref.alias_pais`, pedido conjunto con banco_central;
+  - [ ] `ref.dim_fecha` desde 1969: hoy empieza en 2000, así que el IPC general (desde 1969) y la canasta (desde 1982) anteriores a 2000 quedan solo en staging.
+- [ ] Conciliar `ENE_F2`: la ENEMDU 2025 expande a 18,86 M y la proyección del INEC da 18,10 M (+4%). Averiguar con qué proyección expande el INEC antes de ajustar la regla.
+- [ ] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`) y vistas de indicadores con nombre (NBI, déficit habitacional).
+- [ ] MIES: cargar los meses anteriores (bajar `PRIMER_ANIO`; unos 277 MB por mes).
+
+## Fase 2
+
+- [ ] Tabulados oficiales de pobreza y empleo del INEC como fuente propia, y la regla `ENE_C1` (decisión H3).
+- [ ] IPC: indicadores descriptivos (DECON_04: alimentos, IVA, bienes/servicios, combustibles).
+- [ ] ENEMDU mensual (tolerando meses faltantes), ENIGHUR, afiliados IESS, nacidos vivos y defunciones.
+- [ ] Registro Social: personas y núcleos.
+- [ ] Remesas anteriores a 2025 (buscar la serie histórica del BCE).

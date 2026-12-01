@@ -1,0 +1,17 @@
+data/raw/**
+!data/raw/.gitkeep
+data/_tmp*/
+.env
+*.env.local
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+.vscode/
+.idea/
