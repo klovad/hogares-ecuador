@@ -2,9 +2,11 @@
 
 Las fuentes de hogares publican códigos (no solo nombres), a veces sin ceros a la izquierda
 (MIES, ENEMDU anual). Se restituye el largo y se busca en ref.dim_parroquia /
-ref.dim_canton. Un código que la DPA 2026 no contiene no es un error de la fuente: queda en
-la dimensión con estado CODIGO_SIN_EQUIVALENTE_DPA (G12) y conserva el cantón que publica la
-fuente, para que las vistas por cantón no lo pierdan.
+ref.dim_canton. Un código histórico con correspondencia oficial en ref.correspondencia_dpa
+se resuelve a la parroquia vigente (RESUELTA_POR_CORRESPONDENCIA). Un código que la DPA 2026
+no contiene y sin correspondencia no es un error de la fuente: queda en la dimensión con
+estado CODIGO_SIN_EQUIVALENTE_DPA (G12) y conserva el cantón que publica la fuente, para que
+las vistas por cantón no lo pierdan.
 """
 
 from __future__ import annotations
@@ -44,6 +46,12 @@ class ResolutorDPA:
         self.cantones = dict(
             conn.execute("SELECT codigo_inec, canton_id FROM ref.dim_canton").fetchall()
         )
+        # código histórico → código vigente (ref.correspondencia_dpa, decisión E13)
+        self.correspondencias = dict(
+            conn.execute(
+                "SELECT codigo_historico, codigo_vigente FROM ref.correspondencia_dpa"
+            ).fetchall()
+        )
 
     def resolver(self, u: Ubicacion) -> tuple[int | None, int | None, str]:
         """(canton_id, parroquia_id, estado)."""
@@ -51,6 +59,10 @@ class ResolutorDPA:
         if u.nivel == "PARROQUIA" and cod in self.parroquias:
             pid, cid = self.parroquias[cod]
             return cid, pid, "RESUELTA"
+        vigente = self.correspondencias.get(cod) if u.nivel == "PARROQUIA" else None
+        if vigente in self.parroquias:
+            pid, cid = self.parroquias[vigente]
+            return cid, pid, "RESUELTA_POR_CORRESPONDENCIA"
         if u.nivel == "CANTON" and cod in self.cantones:
             return self.cantones[cod], None, "RESUELTA"
         canton = (

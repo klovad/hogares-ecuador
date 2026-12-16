@@ -27,7 +27,7 @@ Las comunes se leen de `ref` y no se copian: `ref.dim_fecha`, `ref.dim_provincia
 
 | Tabla (`hogares.`) | Grano | Para qué |
 |---|---|---|
-| `dim_ubicacion_reportada` | fuente × código literal × nombre literal | Patrón E10/G12. Guarda lo que publicó la fuente, el `parroquia_id` o `canton_id` resuelto y un `estado_resolucion`: `RESUELTA`, `CODIGO_SIN_EQUIVALENTE_DPA` (p. ej. `140157`), `NO_PUBLICADA`. Los hechos apuntan aquí, **nunca con una llave NULL** |
+| `dim_ubicacion_reportada` | fuente × código literal × nombre literal | Patrón E10/G12. Guarda lo que publicó la fuente, el `parroquia_id` o `canton_id` resuelto y un `estado_resolucion`: `RESUELTA`, `RESUELTA_POR_CORRESPONDENCIA` (código histórico con correspondencia en `ref.correspondencia_dpa`, p. ej. `140157`) o `CODIGO_SIN_EQUIVALENTE_DPA` (p. ej. `230200`). Los hechos apuntan aquí, **nunca con una llave NULL** |
 | `dim_dominio_estadistico` | dominio | Dominios que no son DPA: Nacional, Urbano, Rural, Región Costa/Sierra, ciudades de la canasta y dominios ENEMDU. Una columna opcional `canton_id` para las ciudades |
 | `dim_periodo_encuesta` | encuesta × base × periodo | `ENEMDU` × `ANUAL`/`DICIEMBRE`/`MENSUAL` × `202512`, con `version_fexp`, `flag_quiebre`, `fecha_publicacion` y `source_file` |
 | `dim_indicador` | código | Catálogo de indicadores agregados: nombre, unidad (`_pct`, `_usd`, `_n`), fórmula documentada, fuente y población de referencia |
@@ -107,15 +107,11 @@ también `estado_cifra` y `fecha_publicacion`.
 
 | Pedido | Detalle | Fuentes afectadas |
 |---|---|---|
-| Correspondencia `140157` → `141350` SEVILLA DON BOSCO | El código lleva el prefijo del cantón Morona (1401), pero las fuentes lo ubican en el cantón 1413, cuya cabecera en la DPA 2026 es `141350`. Confirmar la equivalencia | remesas, MIES, Registro Social, ENEMDU anual |
-| `170202` y `170203` (cantón Cayambe) | Códigos de parroquia urbana que no están en la DPA 2026: confirmar su equivalencia | remesas, MIES |
-| `011551` (cantón Camilo Ponce Enríquez) | No está en la DPA 2026 | MIES (3 filas) |
-| `230200`, `100300`, `130400` | Sufijo `00`, no es un código de parroquia: confirmar con el INEC | ENEMDU anual |
-| `220254` | No está en la DPA 2026 | ENEMDU anual |
-| `ref.dim_fecha` desde 1969 | Hoy empieza en 2000; el IPC general (desde 1969) y la canasta (desde 1982) anteriores quedan solo en staging | IPC, canasta |
-| `ref.dim_pais` + `ref.alias_pais` | **Pedido conjunto con banco_central:** ISO 3166-1 numérico y alfa-3 y nombre en español. Los alias resuelven los nombres en español del BCE (IED por país). Las regiones no entran en `ref`: quedan en la `dim_pais_reportado` de banco_central | remesas (hogares), IED (banco_central) |
+| Correspondencias de 8 códigos de parroquia | **Atendido (2026-12-05):** `ref.correspondencia_dpa` (empresas-ecuador, E13) resuelve `011551` → `010852`, `140157` → `141350`, `170202` → `170250`, `170203` → `170257` y `220254` → `220202`. `100300`, `130400` y `230200` no figuran como parroquia en ningún clasificador del INEC 2015–2026 y siguen `CODIGO_SIN_EQUIVALENTE_DPA` | remesas, MIES, Registro Social, ENEMDU anual |
+| `ref.dim_fecha` desde 1969 | Pedido por banco_central (desde 1927). Hoy empieza en 2000; el IPC general (desde 1969) y la canasta (desde 1982) anteriores quedan solo en staging | IPC, canasta |
+| `ref.dim_pais` + `ref.alias_pais` | **Pedido conjunto, enviado por banco_central:** ISO 3166-1 numérico y alfa-3 y nombre en español. Los alias resuelven los nombres en español del BCE (IED por país). Las regiones no entran en `ref`: quedan en la `dim_pais_reportado` de banco_central | remesas (hogares), IED (banco_central) |
 
-Mientras no estén, esas filas se cargan con `estado_resolucion = CODIGO_SIN_EQUIVALENTE_DPA`.
+Un código sin equivalente se carga con `estado_resolucion = CODIGO_SIN_EQUIVALENTE_DPA`.
 No se pierden y no van a cuarentena, porque el código es literal de la fuente y válido en
 su propio contexto.
 
@@ -127,6 +123,7 @@ su propio contexto.
 - **ENEMDU indicadores:** Nacional, Urbano y Rural, en SQL (`fuentes/inec_enemdu/refresco.sql`), Gini incluido. `ENE_C1` (conciliación con el tabulado oficial) queda para la fase 2.
 - **IPC:** `dim_ccif` contiene solo la CCIF 2018; los códigos de 1999 están en `puente_ccif_1999_2018`. Las incidencias y los coeficientes de empalme se escriben directo en su hecho (tablas chicas que se reemplazan). No se cargó DECON_04.
 - **Canasta:** las versiones CFB 1982 y CFBC 2026 conviven en la misma tabla de hechos, distinguidas por `version_canasta`. El total nacional del mes se toma del cuadro por dominio.
+- **Ubicaciones históricas:** `sql/11` agrega el estado `RESUELTA_POR_CORRESPONDENCIA` y re-resuelve lo cargado con `ref.correspondencia_dpa`; `nucleo/geografia.py` la usa en cada carga. La fila apunta a la parroquia y al cantón **vigentes**: `011551` pasa de Camilo Ponce Enríquez a Santa Isabel (0108) y `140157` de Morona al cantón 1413 (`cambia_canton` en ref). `170202` → `170250` es la cabecera a la que pertenecía, no un territorio idéntico.
 - **Calidad:** la regla `SAL_K1` tolera 0,01 USD, porque la IEM publica el SBU de 2004 como 135,62604 y 135,63 (`sql/07`).
 
 ### Validaciones contra la fuente

@@ -15,9 +15,9 @@ Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
 - [x] Perfil de cada fuente (`docs/fuentes/`) y modelo aprobado con D1–D5 (decisiones H2–H7).
 - [x] Proyecciones de población, remesas, MIES, Registro Social, salarios (IEM), canasta, IPC, ENEMDU anual y diciembre, censo 2022 (`sql/03`–`sql/10`).
 - [ ] **Pedidos a empresas-ecuador para `ref`** (ver `docs/modelo_propuesto.md` §6):
-  - [ ] correspondencias de los 8 códigos de parroquia sin equivalente en la DPA 2026: `011551`, `100300`, `130400`, `140157`, `170202`, `170203`, `220254`, `230200`;
-  - [ ] `ref.dim_pais` + `ref.alias_pais`, pedido conjunto con banco_central;
-  - [ ] `ref.dim_fecha` desde 1969: hoy empieza en 2000, así que el IPC general (desde 1969) y la canasta (desde 1982) anteriores a 2000 quedan solo en staging.
+  - [x] correspondencias de parroquia: `ref.correspondencia_dpa` resuelve 5 de los 8 códigos (`sql/11`, 2026-12-05). `100300`, `130400` y `230200` (ENEMDU) no son parroquias en ningún clasificador del INEC: siguen sin equivalente hasta que la documentación de la ENEMDU diga qué son;
+  - [ ] `ref.dim_pais` + `ref.alias_pais`: pedido enviado por banco_central (conjunto);
+  - [ ] `ref.dim_fecha` desde 1969 (banco_central lo pidió desde 1927): hoy empieza en 2000, así que el IPC general (desde 1969) y la canasta (desde 1982) anteriores a 2000 quedan solo en staging.
 - [ ] Conciliar `ENE_F2`: la ENEMDU 2025 expande a 18,86 M y la proyección del INEC da 18,10 M (+4%). Averiguar con qué proyección expande el INEC antes de ajustar la regla.
 - [ ] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`) y vistas de indicadores con nombre (NBI, déficit habitacional).
 - [ ] MIES: cargar los meses anteriores (bajar `PRIMER_ANIO`; unos 277 MB por mes).

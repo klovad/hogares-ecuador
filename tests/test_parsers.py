@@ -18,7 +18,7 @@ from hogares_ecuador.fuentes.mies_bonos import ENCABEZADO as MIES_ENC
 from hogares_ecuador.fuentes.mies_bonos import agregar
 from hogares_ecuador.fuentes.registro_social import catalogo
 from hogares_ecuador.nucleo import dominios
-from hogares_ecuador.nucleo.geografia import normalizar_codigo
+from hogares_ecuador.nucleo.geografia import ResolutorDPA, Ubicacion, normalizar_codigo
 from hogares_ecuador.nucleo.refresco import sentencias
 from hogares_ecuador.nucleo.reporte import leer_bloque_texto
 
@@ -27,6 +27,22 @@ def test_normalizar_codigo_restituye_ceros():
     assert normalizar_codigo("10851", "PARROQUIA") == "010851"
     assert normalizar_codigo("901", "CANTON") == "0901"
     assert normalizar_codigo(" 170150 ", "PARROQUIA") == "170150"
+
+
+def test_resolutor_usa_correspondencia_y_no_infiere():
+    r = ResolutorDPA.__new__(ResolutorDPA)
+    r.parroquias = {"141350": (10, 413), "170150": (11, 402)}
+    r.cantones = {"1401": 401, "1702": 402}
+    r.correspondencias = {"140157": "141350"}
+    assert r.resolver(Ubicacion("PARROQUIA", "170150")) == (402, 11, "RESUELTA")
+    # código histórico: parroquia y cantón vigentes, no el cantón que publica la fuente
+    assert r.resolver(
+        Ubicacion("PARROQUIA", "140157", codigo_canton_fuente="1401")
+    ) == (413, 10, "RESUELTA_POR_CORRESPONDENCIA")
+    # sin correspondencia: conserva el cantón de la fuente, sin parroquia
+    assert r.resolver(
+        Ubicacion("PARROQUIA", "170299", codigo_canton_fuente="1702")
+    ) == (402, None, "CODIGO_SIN_EQUIVALENTE_DPA")
 
 
 def test_dominios_normaliza_nombres_de_las_fuentes():
