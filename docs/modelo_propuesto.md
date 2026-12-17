@@ -108,7 +108,7 @@ también `estado_cifra` y `fecha_publicacion`.
 | Pedido | Detalle | Fuentes afectadas |
 |---|---|---|
 | Correspondencias de 8 códigos de parroquia | **Atendido (2026-12-05):** `ref.correspondencia_dpa` (empresas-ecuador, E13) resuelve `011551` → `010852`, `140157` → `141350`, `170202` → `170250`, `170203` → `170257` y `220254` → `220202`. `100300`, `130400` y `230200` no figuran como parroquia en ningún clasificador del INEC 2015–2026 y siguen `CODIGO_SIN_EQUIVALENTE_DPA` | remesas, MIES, Registro Social, ENEMDU anual |
-| `ref.dim_fecha` desde 1969 | Pedido por banco_central (desde 1927). Hoy empieza en 2000; el IPC general (desde 1969) y la canasta (desde 1982) anteriores quedan solo en staging | IPC, canasta |
+| `ref.dim_fecha` desde 1969 | **Atendido:** empieza en 1927 (pedido de banco_central). El IPC general desde 1969 ya está en consumo; la canasta 1982–1999 sigue en staging | IPC, canasta |
 | `ref.dim_pais` + `ref.alias_pais` | **Pedido conjunto, enviado por banco_central:** ISO 3166-1 numérico y alfa-3 y nombre en español. Los alias resuelven los nombres en español del BCE (IED por país). Las regiones no entran en `ref`: quedan en la `dim_pais_reportado` de banco_central | remesas (hogares), IED (banco_central) |
 
 Un código sin equivalente se carga con `estado_resolucion = CODIGO_SIN_EQUIVALENTE_DPA`.

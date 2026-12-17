@@ -1,5 +1,5 @@
 -- staging_hogares.ipc_* → hogares.fact_ipc_ponderacion, hogares.fact_ipc_indice_mes
--- (solo meses que existen en ref.dim_fecha: desde 2000).
+-- (solo meses que existen en ref.dim_fecha, que desde 2026-12 empieza en 1927).
 -- Separador entre sentencias: ";" seguido de una línea en blanco.
 
 INSERT INTO hogares.fact_ipc_ponderacion AS f (base_ipc, dominio_id, ccif_id, ponderacion, source_file)
