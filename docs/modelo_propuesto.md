@@ -42,8 +42,9 @@ va a necesitar la misma dimensión, así que propongo crearla en `ref`
 (`ref.dim_pais`, en empresas-ecuador; ver §6). **Implementado (2026-12-16, `sql/13`):**
 `dim_pais_reportado` (fuente × código literal) se resuelve contra `ref.dim_pais` por código
 ISO numérico y `fact_remesas_mes.pais_reportado_id` apunta a ella. 209 de 211 códigos
-resuelven; `736` SUDÁN (código ISO anterior a 2011) y `689` KOSOVO (no es ISO) quedan
-`NO_RESUELTA` (0,0003% del monto). Vista `vw_remesas_pais_mes`.
+resuelven directo; `736` SUDÁN resuelve por `ref.alias_codigo_pais` (ISO cambió su numérico a
+729 en 2011; `sql/14`) y `689` KOSOVO queda `PAIS_SIN_CODIGO_ISO`, porque ISO no le asigna
+código y `ref` es solo ISO 3166 (E12 de empresas-ecuador). Vista `vw_remesas_pais_mes`.
 
 ## 3. Hechos
 

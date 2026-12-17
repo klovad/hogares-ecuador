@@ -14,7 +14,7 @@
 | `descr_tipo_operacion` | un solo valor: REMESAS DE TRABAJADORES |
 | `descr_tipo_transaccion` | RECIBIDAS, ENVIADAS |
 | `descr_tipo_entidad` | REMESADORAS; BANCOS; COOPERATIVAS DE AHORRO - CRÉDITO Y MUTUALISTAS |
-| `descr_continente`, `cod_pais`, `descr_pais` | 211 países con código ISO 3166-1 numérico (`840` = Estados Unidos). Se enlazan a `ref.dim_pais` por código; `736` SUDÁN (código anterior a 2011, hoy `729`) y `689` KOSOVO (sin código ISO) no están en `ref` |
+| `descr_continente`, `cod_pais`, `descr_pais` | 211 países con código ISO 3166-1 numérico (`840` = Estados Unidos). Se enlazan a `ref.dim_pais` por código y, si no aparece, por `ref.alias_codigo_pais`: `736` SUDÁN (código anterior a 2011, hoy `729`). `689` KOSOVO no tiene código ISO y queda `PAIS_SIN_CODIGO_ISO` |
 | `descr_region`, `cod_provincia`, `cod_canton`, `cod_parroquia` y sus nombres | códigos DPA con ceros a la izquierda; 24 provincias, 222 cantones, 1.075 parroquias |
 | `descr_sector` | URBANO, RURAL |
 | `monto_USD`, `numero_giros` | sin vacíos, sin negativos y sin texto |
