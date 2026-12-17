@@ -1,15 +1,32 @@
 -- staging_hogares.remesas_* → hogares.fact_remesas_mes, dim_entidad_remesa, fact_remesas_entidad_mes
 -- Separador entre sentencias: ";" seguido de una línea en blanco.
 
+-- País reportado, resuelto por código ISO numérico contra ref.dim_pais (sql/13). Si ref
+-- incorpora después un código que estaba NO_RESUELTA, se resuelve aquí en la siguiente carga.
+INSERT INTO hogares.dim_pais_reportado AS d (fuente, codigo_reportado, nombre_reportado,
+    pais_id, estado_resolucion)
+SELECT DISTINCT ON (s.codigo_pais) 'bce_remesas', s.codigo_pais, s.pais, p.pais_id,
+       CASE WHEN p.pais_id IS NULL THEN 'NO_RESUELTA' ELSE 'RESUELTA' END
+FROM staging_hogares.remesas_ubicacion s
+LEFT JOIN ref.dim_pais p ON p.codigo_numerico = s.codigo_pais
+ORDER BY s.codigo_pais, s.anio DESC, s.mes DESC
+ON CONFLICT (fuente, codigo_reportado) DO UPDATE
+SET nombre_reportado = EXCLUDED.nombre_reportado, pais_id = EXCLUDED.pais_id,
+    estado_resolucion = EXCLUDED.estado_resolucion
+WHERE (d.nombre_reportado, d.pais_id, d.estado_resolucion)
+      IS DISTINCT FROM (EXCLUDED.nombre_reportado, EXCLUDED.pais_id, EXCLUDED.estado_resolucion);
+
 INSERT INTO hogares.fact_remesas_mes AS f (fecha_id, ubicacion_id, codigo_pais, pais,
-    tipo_transaccion, tipo_entidad, sector, monto_usd, giros_n, source_file)
+    pais_reportado_id, tipo_transaccion, tipo_entidad, sector, monto_usd, giros_n, source_file)
 SELECT to_char((make_date(s.anio, s.mes, 1) + interval '1 month - 1 day')::date, 'YYYYMMDD')::int,
-       u.ubicacion_id, s.codigo_pais, s.pais, s.tipo_transaccion, s.tipo_entidad, s.sector,
-       s.monto_usd, s.giros_n, s.source_file
+       u.ubicacion_id, s.codigo_pais, s.pais, d.pais_reportado_id, s.tipo_transaccion,
+       s.tipo_entidad, s.sector, s.monto_usd, s.giros_n, s.source_file
 FROM staging_hogares.remesas_ubicacion s
 JOIN hogares.dim_ubicacion_reportada u
   ON u.fuente = 'bce_remesas' AND u.nivel = 'PARROQUIA'
  AND u.codigo_reportado = s.codigo_parroquia AND u.nombre_reportado = s.parroquia_nombre
+JOIN hogares.dim_pais_reportado d
+  ON d.fuente = 'bce_remesas' AND d.codigo_reportado = s.codigo_pais
 ON CONFLICT (fecha_id, ubicacion_id, codigo_pais, tipo_transaccion, tipo_entidad, sector) DO UPDATE
 SET pais = EXCLUDED.pais, monto_usd = EXCLUDED.monto_usd, giros_n = EXCLUDED.giros_n,
     source_file = EXCLUDED.source_file

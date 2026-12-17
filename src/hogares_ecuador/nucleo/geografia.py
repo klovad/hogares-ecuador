@@ -76,12 +76,12 @@ class ResolutorDPA:
 def registrar_ubicaciones(
     conn: psycopg.Connection, fuente: str, ubicaciones: Iterable[Ubicacion]
 ) -> tuple[int, int]:
-    """Inserta o actualiza las ubicaciones de una fuente. Devuelve (total, sin resolver)."""
+    """Inserta o actualiza las ubicaciones de una fuente. Devuelve (total, sin equivalente en la DPA ni correspondencia)."""
     res = ResolutorDPA(conn)
     filas, sin_resolver = [], 0
     for u in set(ubicaciones):
         cid, pid, estado = res.resolver(u)
-        sin_resolver += estado != "RESUELTA"
+        sin_resolver += estado == "CODIGO_SIN_EQUIVALENTE_DPA"
         filas.append((fuente, u.nivel, normalizar_codigo(u.codigo, u.nivel), u.nombre,
                       cid, pid, estado))  # fmt: skip
     upsert_via_temp(

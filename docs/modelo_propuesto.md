@@ -39,8 +39,11 @@ Las comunes se leen de `ref` y no se copian: `ref.dim_fecha`, `ref.dim_provincia
 
 **País:** `cod_pais` de remesas usa ISO 3166-1 numérico. macro (IED, comercio exterior)
 va a necesitar la misma dimensión, así que propongo crearla en `ref`
-(`ref.dim_pais`, en empresas-ecuador; ver §6). Mientras tanto, el hecho guarda
-`codigo_pais` CHAR(3) sin FK.
+(`ref.dim_pais`, en empresas-ecuador; ver §6). **Implementado (2026-12-16, `sql/13`):**
+`dim_pais_reportado` (fuente × código literal) se resuelve contra `ref.dim_pais` por código
+ISO numérico y `fact_remesas_mes.pais_reportado_id` apunta a ella. 209 de 211 códigos
+resuelven; `736` SUDÁN (código ISO anterior a 2011) y `689` KOSOVO (no es ISO) quedan
+`NO_RESUELTA` (0,0003% del monto). Vista `vw_remesas_pais_mes`.
 
 ## 3. Hechos
 
@@ -109,7 +112,7 @@ también `estado_cifra` y `fecha_publicacion`.
 |---|---|---|
 | Correspondencias de 8 códigos de parroquia | **Atendido (2026-12-05):** `ref.correspondencia_dpa` (empresas-ecuador, E13) resuelve `011551` → `010852`, `140157` → `141350`, `170202` → `170250`, `170203` → `170257` y `220254` → `220202`. `100300`, `130400` y `230200` no figuran como parroquia en ningún clasificador del INEC 2015–2026 y siguen `CODIGO_SIN_EQUIVALENTE_DPA` | remesas, MIES, Registro Social, ENEMDU anual |
 | `ref.dim_fecha` desde 1969 | **Atendido:** empieza en 1927 (pedido de banco_central). El IPC general desde 1969 ya está en consumo; la canasta 1982–1999 sigue en staging | IPC, canasta |
-| `ref.dim_pais` + `ref.alias_pais` | **Pedido conjunto, enviado por banco_central:** ISO 3166-1 numérico y alfa-3 y nombre en español. Los alias resuelven los nombres en español del BCE (IED por país). Las regiones no entran en `ref`: quedan en la `dim_pais_reportado` de banco_central | remesas (hogares), IED (banco_central) |
+| `ref.dim_pais` + `ref.alias_pais` | **Atendido; hogares lo usa desde `sql/13`.** Pedido conjunto, enviado por banco_central: ISO 3166-1 numérico y alfa-3 y nombre en español. Los alias resuelven los nombres en español del BCE (IED por país). Las regiones no entran en `ref`: quedan en la `dim_pais_reportado` de banco_central | remesas (hogares), IED (banco_central) |
 
 Un código sin equivalente se carga con `estado_resolucion = CODIGO_SIN_EQUIVALENTE_DPA`.
 No se pierden y no van a cuarentena, porque el código es literal de la fuente y válido en
