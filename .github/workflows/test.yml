@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-unit:
+    # Pruebas sin base y sin red: las fuentes no se descargan en CI.
+    # Las de integración necesitan la base compartida con el esquema `ref`, que este
+    # repositorio no crea.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Instalar dependencias (uv.lock)
+        run: uv sync --locked
+
+      - name: pytest (unit)
+        run: uv run pytest -m "not integration" -v

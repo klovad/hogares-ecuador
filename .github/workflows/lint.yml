@@ -1,0 +1,28 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    # Lint estático: sin base, sin red (aparte de instalar las herramientas).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # ruff está fijado en el grupo `dev` de pyproject.toml (uv.lock): local y CI usan
+      # la misma versión.
+      - name: Instalar herramientas de desarrollo (uv.lock)
+        run: uv sync --locked --only-dev
+
+      - name: ruff check
+        run: uv run --no-sync ruff check .
+
+      - name: ruff format --check
+        run: uv run --no-sync ruff format --check .

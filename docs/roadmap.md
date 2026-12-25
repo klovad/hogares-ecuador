@@ -7,7 +7,7 @@ Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
 - [x] Esqueleto desde empresas-ecuador: `uv`, ruff, pytest, CLI y `nucleo/` (2026-11-30).
 - [x] `sql/01` y `sql/02`: esquemas, cuarentena y dimensiones comunes (`dim_ubicacion_reportada`, `dim_dominio_estadistico`, `dim_categoria`, `dim_indicador`).
 - [x] Tests: ninguna migración escribe en `ref` ni en los esquemas de bancos; todo `hogares` tiene `COMMENT`; ninguna regla ERROR falla (integración).
-- [ ] CI (lint + test).
+- [x] CI (lint + test) en GitHub Actions (2026-12-24).
 - [ ] Corrida programada (`scripts/actualizar.ps1`), como en empresas-ecuador.
 
 ## Fase 1: fuentes P1 (2026-11-30)
