@@ -1,41 +1,92 @@
-# hogares-ecuador
+# Hogares del Ecuador: datos abiertos
 
-Dominio **personas y hogares** del ecosistema de datos económicos públicos del Ecuador:
-población, empleo, pobreza, remesas, transferencias sociales y costo de vida.
+Reúne en Postgres los datos públicos sobre las personas y los hogares del Ecuador: cuántos
+somos, en qué trabajamos, cuánto cuesta vivir y qué apoyo se recibe.
 
-Comparte la base Postgres del ecosistema (`benchmark_cartera_depositos`) con
-benchmark-bancos y empresas-ecuador. Lo global (contrato de integración, decisiones
-G1–G12, arquitectura) está en [`../economia-ecuador-docs/`](../economia-ecuador-docs/).
+Es parte del proyecto [Datos económicos del Ecuador](https://github.com/klovad/economia-ecuador-docs),
+que explica cómo se conecta con los demás temas.
 
-| Esquema | Capa | Quién lo ve |
+## Qué contiene
+
+| Tema | Qué hay | Fuente |
 |---|---|---|
-| `meta_hogares` | control: migraciones, archivos, corridas, calidad | ETL |
-| `staging_hogares` | datos tipados por fuente + cuarentena (`rechazo`) | ETL |
-| `hogares` | esquema estrella (consumo) | `marts_lectura` |
-| `ref` | dimensiones comunes (fecha, DPA, CIIU); dueño: empresas-ecuador | `marts_lectura` |
+| Población | Estimada y proyectada por cantón, edad y sexo, 2010–2035 | INEC |
+| Censo 2022 | Conteos por cantón | INEC |
+| Empleo y pobreza | Encuesta ENEMDU 2025 e indicadores | INEC |
+| Precios | Índice de precios al consumidor; el general, desde 1969 | INEC |
+| Costo de vida | Canasta básica y salario básico | INEC y BCE |
+| Remesas | Por parroquia, país y entidad, desde julio de 2025 | BCE |
+| Bonos y pensiones | Beneficiarios por parroquia | MIES |
+| Registro Social | Hogares por parroquia y características | URS |
 
-## Uso
+Los datos de la encuesta ENEMDU son los microdatos anónimos que publica el INEC.
+
+La lista completa, con el origen de cada archivo, está en
+[`docs/fuentes_datos.md`](docs/fuentes_datos.md).
+
+## Cómo funciona
+
+1. **Descarga** el archivo oficial y lo guarda sin cambios en `data/raw/`.
+2. **Limpia** los datos y los pasa a tablas internas. Lo que no se puede interpretar se
+   aparta con su motivo; no se adivina.
+3. **Revisa** con reglas de calidad: que los totales cuadren, que no falten periodos. Un
+   error grave impide publicar.
+4. **Publica** las tablas y vistas para consultar.
+
+## Cómo usarlo
+
+**Antes de empezar** necesitas [uv](https://docs.astral.sh/uv/) y la base compartida ya
+creada, con las dimensiones comunes (`ref`). Los pasos y el orden están en la
+[guía general](https://github.com/klovad/economia-ecuador-docs#3-cómo-ponerlo-en-marcha).
 
 ```powershell
+# 1. Instalar
 uv sync
-uv run hogares-ecuador migrate          # aplica sql/ pendientes
-uv run hogares-ecuador fuentes          # lista las fuentes registradas
-uv run hogares-ecuador actualizar       # descarga lo nuevo y carga
+
+# 2. Configurar: copia el ejemplo y pon en .env la contraseña de tu base
+copy .env.example .env
+
+# 3. Crear las tablas
+uv run hogares-ecuador migrate
+
+# 4. Ver las fuentes disponibles
+uv run hogares-ecuador fuentes
+
+# 5. Descargar y cargar todo, o solo una fuente
+uv run hogares-ecuador actualizar
+uv run hogares-ecuador actualizar --fuentes inec_ipc
 ```
 
-El `.env` apunta a la base compartida y al rol del ETL (ver `.env.example`).
+`actualizar` se puede repetir: solo carga lo nuevo.
+
+**Primera consulta:**
+
+```sql
+SELECT * FROM hogares.vw_poblacion_canton_anio LIMIT 12;
+```
+
+## Esquemas en la base
+
+| Esquema | Para qué sirve |
+|---|---|
+| `hogares` | **Datos para consultar** |
+| `ref` | Dimensiones compartidas: fechas, territorio, actividades, países |
+| `staging_hogares` | Interno: datos limpios antes de publicar |
+| `meta_hogares` | Interno: registro de cargas y resultados de calidad |
 
 ## Documentación
 
-| Tema | Documento |
+| Si quieres… | Lee |
 |---|---|
-| Fuentes, prioridad y estado | [`docs/fuentes_datos.md`](docs/fuentes_datos.md) |
-| Perfil real de cada fuente | [`docs/fuentes/`](docs/fuentes/) |
-| Decisiones propias del repo | [`docs/decisiones.md`](docs/decisiones.md) |
-| Hoja de ruta | [`docs/roadmap.md`](docs/roadmap.md) |
+| entender las tablas y cómo se relacionan | [`docs/modelo_propuesto.md`](docs/modelo_propuesto.md) |
+| conocer cada archivo y sus particularidades | [`docs/fuentes/`](docs/fuentes/) |
+| saber por qué se hizo así | [`docs/decisiones.md`](docs/decisiones.md) |
+| ver lo hecho y lo que falta | [`docs/roadmap.md`](docs/roadmap.md) |
 
-Antes de commitear:
+## Probar cambios
 
 ```powershell
-uv run ruff check . ; uv run ruff format --check . ; uv run pytest -m "not integration"
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -m "not integration"    # no necesita base ni internet
 ```
