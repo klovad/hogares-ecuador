@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pandas as pd
 import psycopg
+from nucleo_ecuador.carga import upsert_via_temp
+from nucleo_ecuador.fuente import Archivo, Fuente, ResultadoCarga
 
 from hogares_ecuador.config.settings import RAW_DIR
-from hogares_ecuador.fuentes.base import Archivo, Fuente, ResultadoCarga
 from hogares_ecuador.fuentes.bce_iem_salarios import parser as p
 from hogares_ecuador.nucleo import descarga, meta, refresco
-from hogares_ecuador.nucleo.carga import upsert_via_temp
 
 log = logging.getLogger(__name__)
 

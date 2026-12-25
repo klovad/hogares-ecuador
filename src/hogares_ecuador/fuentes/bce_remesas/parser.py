@@ -9,8 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-
-from hogares_ecuador.fuentes.base import Rechazo
+from nucleo_ecuador.fuente import Rechazo
 
 ENCABEZADO_UBICACION = [
     "anio", "mes", "trimestre", "descr_tipo_operacion", "descr_tipo_transaccion",

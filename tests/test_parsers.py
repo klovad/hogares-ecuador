@@ -3,6 +3,7 @@
 
 import pandas as pd
 import pytest
+from nucleo_ecuador.refresco import sentencias
 
 from hogares_ecuador.fuentes.bce_iem_salarios import parser as iem
 from hogares_ecuador.fuentes.bce_remesas import parser as rem
@@ -19,7 +20,6 @@ from hogares_ecuador.fuentes.mies_bonos import agregar
 from hogares_ecuador.fuentes.registro_social import catalogo
 from hogares_ecuador.nucleo import dominios
 from hogares_ecuador.nucleo.geografia import ResolutorDPA, Ubicacion, normalizar_codigo
-from hogares_ecuador.nucleo.refresco import sentencias
 from hogares_ecuador.nucleo.reporte import leer_bloque_texto
 
 

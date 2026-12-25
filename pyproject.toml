@@ -5,11 +5,12 @@ description = "ETL y data warehouse (Postgres, esquema estrella) de personas y h
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "nucleo-ecuador",
     "pandas>=2.2,<3",
     "pyarrow>=16.0",
     "openpyxl>=3.1",
+    "xlrd>=2.0.1",
     "psycopg[binary]>=3.1,<4",
-    "python-dotenv>=1.0",
     "requests>=2.32",
     "lxml>=5.0",
 ]
@@ -36,6 +37,9 @@ packages = ["src/hogares_ecuador"]
 
 [tool.uv]
 default-groups = ["dev"]
+
+[tool.uv.sources]
+nucleo-ecuador = { git = "https://github.com/klovad/nucleo-ecuador", tag = "v0.1.0" }
 
 [tool.ruff]
 line-length = 88

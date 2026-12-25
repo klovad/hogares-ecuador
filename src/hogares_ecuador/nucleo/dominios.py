@@ -6,9 +6,8 @@ se asocian a su cantón en ref por nombre (no por código escrito a mano).
 from __future__ import annotations
 
 import psycopg
-
-from hogares_ecuador.nucleo.carga import upsert_via_temp
-from hogares_ecuador.nucleo.texto import normalizar_nombre
+from nucleo_ecuador.carga import upsert_via_temp
+from nucleo_ecuador.texto import normalizar_nombre
 
 # código → (nombre, tipo, nombre del cantón en ref.dim_canton)
 DOMINIOS = {

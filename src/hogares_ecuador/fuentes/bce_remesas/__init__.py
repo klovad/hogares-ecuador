@@ -14,14 +14,14 @@ from datetime import date
 from pathlib import Path
 
 import psycopg
+from nucleo_ecuador.carga import upsert_via_temp
+from nucleo_ecuador.fuente import Archivo, Fuente, ResultadoCarga
+from nucleo_ecuador.red import con_reintentos
 
 from hogares_ecuador.config.settings import RAW_DIR
-from hogares_ecuador.fuentes.base import Archivo, Fuente, ResultadoCarga
 from hogares_ecuador.fuentes.bce_remesas import parser as p
 from hogares_ecuador.nucleo import descarga, meta, refresco
-from hogares_ecuador.nucleo.carga import upsert_via_temp
 from hogares_ecuador.nucleo.geografia import Ubicacion, registrar_ubicaciones
-from hogares_ecuador.nucleo.red import con_reintentos
 
 log = logging.getLogger(__name__)
 

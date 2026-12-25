@@ -15,8 +15,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 import psycopg
-
-from hogares_ecuador.nucleo.carga import upsert_via_temp
+from nucleo_ecuador.carga import upsert_via_temp
 
 LARGO = {"PARROQUIA": 6, "CANTON": 4}
 
