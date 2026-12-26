@@ -17,7 +17,8 @@ Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
 - [ ] **Pedidos a empresas-ecuador para `ref`** (ver `docs/modelo_propuesto.md` §6):
   - [x] correspondencias de parroquia: `ref.correspondencia_dpa` resuelve 5 de los 8 códigos (`sql/11`, 2026-12-05). `100300`, `130400` y `230200` (ENEMDU) no son parroquias en ningún clasificador del INEC: siguen sin equivalente hasta que la documentación de la ENEMDU diga qué son;
   - [x] `ref.dim_fecha` desde 1927 (pedido de banco_central): el IPC general 1969–1999 ya está en `fact_ipc_indice_mes` (2026-12-16, `sql/12`);
-  - [ ] canasta 1982–1999: `ref.dim_fecha` ya la cubre, pero falta revisar en qué moneda viene (sucres o USD a 25.000) antes de pasarla a consumo;
+  - [x] canasta 1982–1999 en consumo (`sql/15`, 2026-12-25): viene en dólares corrientes, convertida por el INEC con el tipo de cambio de cada mes (`docs/fuentes/inec_canasta.md`);
+  - [ ] canasta: averiguar con el INEC el salto de −17,6% entre junio y julio de 2000;
   - [x] remesas por país enlazadas a `ref.dim_pais` (`sql/13` y `sql/14`, 2026-12-16): 736 SUDÁN por `ref.alias_codigo_pais`; 689 KOSOVO queda `PAIS_SIN_CODIGO_ISO`.
 - [ ] Conciliar `ENE_F2`: la ENEMDU 2025 expande a 18,86 M y la proyección del INEC da 18,10 M (+4%). Averiguar con qué proyección expande el INEC antes de ajustar la regla.
 - [ ] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`) y vistas de indicadores con nombre (NBI, déficit habitacional).

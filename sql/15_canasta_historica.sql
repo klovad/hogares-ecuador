@@ -1,0 +1,6 @@
+-- La canasta de 1982–1999 llega al consumo: el INEC declara toda la serie en dólares
+-- corrientes (verificación en docs/fuentes/inec_canasta.md). Solo cambia la documentación;
+-- los datos los trae el refresco de inec_canasta.
+
+COMMENT ON TABLE hogares.fact_canasta_mes IS 'Costo de la Canasta Familiar Básica por mes, dominio y rubro. Fuente: INEC, tabulados CFBC (1.Costo_serie: total nacional desde nov-1982, con meses sin dato hasta may-1993; 2.Costo_dominios: por ciudad, región y rubro). La CFBC 2026 reemplaza a la CFB de 1982 desde julio de 2026 y la serie no es comparable entre versiones. Antes de 2000 los precios eran en sucres y el INEC los convirtió: ver costo_usd. Posible quiebre sin explicación del INEC: de junio a julio de 2000 el costo baja 17,6% (274,76 a 226,39) mientras el IPC sube 2,4%.';
+COMMENT ON COLUMN hogares.fact_canasta_mes.costo_usd IS 'Costo mensual en dólares corrientes. Antes de 2000 es un monto en sucres convertido por el INEC con el tipo de cambio de cada mes, sin documentar la tasa: sus variaciones mezclan precios y devaluación (en 1999 baja en dólares y sube en sucres), así que no miden inflación. De 1982 a 1989 hay solo 11 meses y la tasa usada no es uniforme (nov-1982 es el más dudoso).';
