@@ -51,3 +51,27 @@ Pobreza ponderada por `fexp`:
 1. El `fexp` anual no sirve para cortes mensuales: cada submuestra mensual expande solo a una parte de la población.
 2. Las rutas mensuales de 2026 (junio a septiembre) dan 404 (`dominios/hogares.md`).
 3. Quiebre de septiembre de 2020 a mayo de 2021 y re-expansión al Censo 2022: se manejan con `flag_quiebre` y `version_fexp`.
+
+## Por qué la ENEMDU expande a más población que la proyección (`ENE_F2`, 2026-12-25)
+
+**Diagnóstico:** el INEC sigue calibrando los factores con una proyección anterior al Censo 2022, no con la revisión 2024 que carga este repo. No es un error de carga.
+
+| Evidencia | Dato |
+|---|---|
+| Metas de calibración de diciembre de 2025 (Diseño Muestral ENEMDU, anexo 1: área × sexo × menor o mayor de 15 años) | las 8 celdas suman 18.983.704, igual a la suma de `fexp` |
+| Metas de otras ediciones | jun-2021: 17.816.276; ene-2022: 17.958.067; jul-2022: 18.080.680; may-2026: 19.091.602 |
+| Revisión 2024 (a mitad de año) | 2021: 17.614.396; 2022: 17.715.301; 2025: 18.103.660; 2026: 18.243.816 |
+
+- La serie de metas crece sin saltos (unas 22 mil personas por mes) desde antes de publicarse el censo hasta mayo de 2026: no hubo cambio de proyección.
+- El INEC no nombra la proyección. Tampoco coincide con la publicada con base en el Censo 2010 (2010–2020: 17.510.643 en 2020): esa crecía unas 243 mil personas por año y de 2020 a jun-2021 las metas suben unas 306 mil.
+- La diferencia no es pareja. En diciembre de 2025, frente a la revisión 2024: menores de 15 urbanos, +24% (hombres) y +37% (mujeres); mayores de 15 rurales, −16% y −17%. **Los conteos absolutos de la ENEMDU no se dividen para `vw_poblacion_canton_anio`**; las tasas se calculan dentro de la propia encuesta.
+- El anexo 1 de la ENEMDU **anual** 2025 suma 18.600.312 (área y sexo), no los 18.855.042 del archivo. La diferencia es de casi un año de crecimiento: el anexo parece ser el de 2024, así que no sirve de control.
+
+Prueba de sensibilidad (exploratoria, no se publica): reponderar las 8 celdas a la revisión 2024.
+
+| Base | Pobreza | Pobreza extrema | Desempleo |
+|---|---|---|---|
+| Anual 2025 | 21,78% → 22,07% | 6,83% → 7,13% | 3,57% → 3,44% |
+| Diciembre 2025 | 21,37% → 21,96% | 8,33% → 8,81% | 2,61% → 2,51% |
+
+**Propuesta (pendiente de aprobación):** subir la tolerancia de `ENE_F2` de ±3% a ±6%, decir en su descripción que son proyecciones distintas y anotar la advertencia en los comentarios de `fexp`. Si el INEC recalibra con la revisión 2024, habrá un quiebre de serie: marcarlo con `flag_quiebre`.
