@@ -24,7 +24,7 @@
 - **Formato:** las categorías de cada variable vienen en una sola celda, una por línea (`1 Pobres`, `2 No pobres`).
 - **Cobertura:** las 22 variables cargadas están en el diccionario y ningún código categórico queda sin descripción.
 
-| Tipo | Variables | Tratamiento propuesto |
+| Tipo | Variables | Tratamiento |
 |---|---|---|
 | Categóricas (17) | P02, GEDAD, ETAEDAD, NBI (hogar y persona), CONDACT, RAMA1, GRUPO1, ANALF, P11R, TIPO_HOGAR, H01R, HAC, V01, V0201R, DEF_HAB, E02, M04 | una fila por código en `dim_categoria` |
 | Numéricas (3) | P03 (edad), M03 (edad al fallecer), E01 (año de salida) | solo los códigos especiales: `0` = menores de 1 año, `999` y `9999` = se ignora |
@@ -33,9 +33,13 @@
 - **Vacíos:** el diccionario no los describe. No se les inventa categoría.
 - **Control:** los pobres por NBI de `fact_censo_canton_variable` suman 6.713.750 (39,8%), igual al documento oficial de NBI del INEC (`Censo2022/Documento_NBI_24.09.25.pdf`). También coincide el rural, 3.828.627, y el urbano, 2.885.123.
 
-**Propuesta (pendiente de aprobación):**
+**Cargado (2026-12-29, `sql/16`)** en `dim_categoria` con `fuente = 'inec_censo'`, variable y descripción literales: 123 categorías del diccionario y 238 códigos de país (con `999999`). NBI se repite en hogar y persona con las mismas categorías.
 
-1. Cargar el catálogo en `dim_categoria` con `fuente = 'inec_censo'`, la variable literal y la descripción literal. No requiere cambiar la tabla: NBI se repite en hogar y persona con las mismas categorías.
-2. Agregar una regla WARN: todo código categórico del censo existe en `dim_categoria` (como `URS_D1`).
-3. Con el catálogo, crear vistas por cantón de NBI, déficit habitacional y analfabetismo, con su denominador (excluyen los vacíos). NBI queda validada contra el INEC; las otras dos deben contrastarse antes de publicarse.
-4. Dejar para después el enlace de E04 con `ref.dim_pais`: los 3 últimos dígitos coinciden con el código ISO en 157 de 165, pero es una regla deducida que hay que documentar.
+- **Países:** `censoecuador.gob.ec/wp-content/uploads/2024/03/6.-ANEXO_CLASIFICADORES_NOMENCLATURAS.xlsx` (302 KB), hoja `PAÍSES`.
+- **Lectura estricta:** si una línea no tiene la forma `código descripción`, o un código tiene dos descripciones, la carga se detiene.
+- **Regla `CEN_D1` (WARN):** todo código categórico del censo existe en `dim_categoria`.
+
+**Pendiente:**
+
+1. Vistas por cantón de NBI, déficit habitacional y analfabetismo, con su denominador (excluyen los vacíos). NBI queda validada contra el INEC; las otras dos deben contrastarse antes de publicarse.
+2. Enlace de E04 con `ref.dim_pais`: los 3 últimos dígitos son el código de Naciones Unidas, según el propio anexo, y coinciden con el código ISO en 157 de 165. Falta documentar los otros 8.

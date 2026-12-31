@@ -74,4 +74,4 @@ Prueba de sensibilidad (exploratoria, no se publica): reponderar las 8 celdas a 
 | Anual 2025 | 21,78% → 22,07% | 6,83% → 7,13% | 3,57% → 3,44% |
 | Diciembre 2025 | 21,37% → 21,96% | 8,33% → 8,81% | 2,61% → 2,51% |
 
-**Propuesta (pendiente de aprobación):** subir la tolerancia de `ENE_F2` de ±3% a ±6%, decir en su descripción que son proyecciones distintas y anotar la advertencia en los comentarios de `fexp`. Si el INEC recalibra con la revisión 2024, habrá un quiebre de serie: marcarlo con `flag_quiebre`.
+**Aplicado (2026-12-29, `sql/16`):** la tolerancia de `ENE_F2` pasa de ±3% a ±6%, su descripción dice que son proyecciones distintas y los comentarios de `fexp` llevan la advertencia. En 2025 la diferencia es de +4,15% (anual) y +4,86% (diciembre). Si el INEC recalibra con la revisión 2024, habrá un quiebre de serie: marcarlo con `flag_quiebre`.

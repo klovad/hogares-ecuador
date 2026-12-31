@@ -3,15 +3,19 @@ docs/fuentes/inec_censo_2022.md; decisión H6).
 
 Se lee el zip por bloques (la base de personas pesa 4,3 GB sin comprimir) y se cuentan
 registros por cantón × área × variable × código literal. No se interpreta ningún código: el
-significado viene del diccionario oficial del INEC.
+significado viene del diccionario oficial del INEC y del anexo de clasificadores (países), que
+se cargan literales en hogares.dim_categoria.
 """
 
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
 import zipfile
 from collections import Counter
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import psycopg
@@ -27,6 +31,9 @@ log = logging.getLogger(__name__)
 URL = "https://www.ecuadorencifras.gob.ec/documentos/web-inec/bd-censo/cantonal/BDD_CPV2022_CANT_CSV.zip"
 CENSO = 2022
 DESTINO = RAW_DIR / "censo" / str(CENSO) / "BDD_CPV2022_CANT_CSV.zip"
+URL_DICCIONARIO = "https://www.ecuadorencifras.gob.ec/documentos/web-inec/dicc-censo/2022/DICCIONARIO_BDD_CANTON.xlsx"
+URL_CLASIFICADORES = "https://www.censoecuador.gob.ec/wp-content/uploads/2024/03/6.-ANEXO_CLASIFICADORES_NOMENCLATURAS.xlsx"
+VARIABLE_PAIS = "E04"  # el diccionario remite al anexo de clasificadores
 # fragmento del nombre del CSV → (unidad, variables a contar)
 VARIABLES = {
     "Población": (
@@ -76,14 +83,86 @@ def contar(archivo, unidad: str, variables: list[str]) -> Counter:
     return c
 
 
+def _sin_tildes(s: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)
+    )
+
+
+def catalogo(diccionario: Path) -> dict[tuple[str, str], str]:
+    """(variable, código) → descripción literal, solo de las variables que se cargan.
+
+    Las categorías vienen en una celda, una por línea ("1 Pobres", "9999. Se ignora"). Las
+    variables numéricas traen además su rango ("0-120"), que no es una categoría.
+    """
+    cat: dict[tuple[str, str], str] = {}
+    hojas = pd.read_excel(diccionario, sheet_name=None, header=None, dtype=str)
+    for clave, (_, variables) in VARIABLES.items():
+        hoja = next(
+            (d for n, d in hojas.items() if _sin_tildes(clave) in _sin_tildes(n)), None
+        )
+        if hoja is None:
+            raise ValueError(f"{diccionario.name}: falta la hoja de {clave}")
+        for v in variables:
+            if v == VARIABLE_PAIS:
+                continue
+            filas = hoja[hoja[0].astype(str).str.strip() == v]
+            if len(filas) != 1:
+                raise ValueError(f"{diccionario.name}: {v} aparece {len(filas)} veces")
+            for linea in str(filas.iat[0, 3]).splitlines():
+                linea = linea.strip()
+                if not linea or re.fullmatch(r"\d+\s*-\s*\d+", linea):
+                    continue
+                m = re.fullmatch(r"(\d+)\.?\s+(.+)", linea)
+                if not m:
+                    raise ValueError(
+                        f"{diccionario.name}: {v}, línea no reconocida: {linea!r}"
+                    )
+                if cat.setdefault((v, m[1]), m[2]) != m[2]:
+                    raise ValueError(
+                        f"{diccionario.name}: {v} {m[1]} tiene dos descripciones"
+                    )
+    return cat
+
+
+def paises(clasificadores: Path) -> dict[tuple[str, str], str]:
+    """(E04, código de 6 dígitos) → nombre literal, de la hoja PAÍSES del anexo."""
+    d = pd.read_excel(clasificadores, sheet_name="PAÍSES", header=None, dtype=str)
+    inicio = d.index[d[0].astype(str).str.strip() == "CÓDIGO"]
+    if len(inicio) != 1:
+        raise ValueError(f"{clasificadores.name}: no se encontró el encabezado CÓDIGO")
+    d = d.loc[inicio[0] + 1 :, [0, 1]].dropna()
+    cat = {(VARIABLE_PAIS, c.strip()): n.strip() for c, n in d.itertuples(index=False)}
+    if len(cat) != len(d) or not all(re.fullmatch(r"\d{6}", c) for _, c in cat):
+        raise ValueError(
+            f"{clasificadores.name}: códigos de país repetidos o inválidos"
+        )
+    return cat
+
+
+CATALOGOS = {"diccionario": catalogo, "clasificadores": paises}
+
+
 class InecCenso(Fuente):
     nombre = "inec_censo"
     dominio = "hogares"
     descripcion = "INEC Censo 2022: conteos por cantón, área, variable y código"
 
     def descubrir(self, en_disco: bool = False) -> list[Archivo]:
-        a = Archivo(URL, "cantonal", date(CENSO, 12, 31), DESTINO)
-        return [a] if not en_disco or DESTINO.exists() else []
+        archivos = [
+            Archivo(
+                url,
+                tipo,
+                date(CENSO, 12, 31),
+                DESTINO.with_name(url.rsplit("/", 1)[-1]),
+            )
+            for url, tipo in [
+                (URL_DICCIONARIO, "diccionario"),
+                (URL_CLASIFICADORES, "clasificadores"),
+                (URL, "cantonal"),
+            ]
+        ]
+        return [a for a in archivos if not en_disco or a.destino.exists()]
 
     def descargar(self, archivos: list[Archivo]) -> list[Archivo]:
         for a in archivos:
@@ -98,6 +177,19 @@ class InecCenso(Fuente):
             sha = meta.sha256_archivo(a.destino)
             if not reprocesar and meta.ya_cargado(conn, source_file, sha):
                 log.info("%s ya cargado, se omite", source_file)
+                continue
+            if a.tipo_reporte in CATALOGOS:
+                cat = CATALOGOS[a.tipo_reporte](a.destino)
+                _, cambiadas = upsert_via_temp(conn, "hogares", "dim_categoria",
+                                               ["fuente", "variable", "codigo", "descripcion"],
+                                               ["fuente", "variable", "codigo"], ["descripcion"],
+                                               [(self.nombre, v, c, d) for (v, c), d in cat.items()],
+                                               actualiza_fecha=False)  # fmt: skip
+                meta.registrar_archivo(conn, source_file, sha, self.nombre, a.tipo_reporte,
+                                       a.fecha_corte, len(cat), corrida_id)  # fmt: skip
+                log.info("%s: %d categorías", a.destino.name, len(cat))
+                res.filas += len(cat)
+                res.cambiadas += cambiadas
                 continue
             filas = []
             with zipfile.ZipFile(a.destino) as z:

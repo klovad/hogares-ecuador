@@ -84,7 +84,7 @@ también `estado_cifra` y `fecha_publicacion`.
 | `POB_C1` | La suma de cantones conciliada con el total nacional de la hoja, con tolerancia por redondeo | WARN |
 | `ENE_K1` | `id_persona` único por periodo; toda persona tiene hogar | ERROR |
 | `ENE_F1` | `fexp` > 0 y no nulo | ERROR |
-| `ENE_F2` | La suma de `fexp` de la base está a ±3% de la proyección de población del año | WARN |
+| `ENE_F2` | La suma de `fexp` de la base está a ±6% de la proyección de población del año (son proyecciones distintas) | WARN |
 | `ENE_C1` | Pobreza calculada contra el tabulado oficial del INEC, ±0,1 puntos | WARN |
 | `REM_K1` | Grano único; monto ≥ 0 | ERROR |
 | `REM_C1` | El total mensual recibido no varía más de ±30% frente al mes anterior | WARN |
@@ -138,4 +138,4 @@ su propio contexto.
 | SBU real de oct-2026 con el IPC de hogares | 474,98 USD, igual al "salario real" del cuadro 4.2.2 del BCE |
 | Población censada 2022 | 16.938.986, igual a la cifra oficial |
 | Remesas: total por entidad frente a total por parroquia (`REM_C2`) | coinciden |
-| Población expandida de la ENEMDU 2025 frente a la proyección del INEC (`ENE_F2`, WARN) | +4%: pendiente de conciliar |
+| Población expandida de la ENEMDU 2025 frente a la proyección del INEC (`ENE_F2`, WARN) | +4%: conciliada, son proyecciones distintas (`docs/fuentes/inec_enemdu.md`) |

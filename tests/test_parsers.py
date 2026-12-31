@@ -12,6 +12,8 @@ from hogares_ecuador.fuentes.inec_canasta import (
     parsear_serie,
     version,
 )
+from hogares_ecuador.fuentes.inec_censo import VARIABLES, paises
+from hogares_ecuador.fuentes.inec_censo import catalogo as catalogo_censo
 from hogares_ecuador.fuentes.inec_enemdu import personas
 from hogares_ecuador.fuentes.inec_ipc import parser as ipc
 from hogares_ecuador.fuentes.inec_proyecciones import parser as proy
@@ -163,6 +165,47 @@ def test_registro_social_catalogo(tmp_path):
         "-1",
         "Pregunta que ya no se recopila",
     ) in cat and len(cat) == 3
+
+
+def _diccionario_censo(ruta, **celdas):
+    hojas = {"Vivienda": "1. Vivienda", "Hogar": "2. Hogar", "Mortalidad": "3. Mortalidad",
+             "Emigracion": "4. Emigración", "Población": "5. Población"}  # fmt: skip
+    with pd.ExcelWriter(ruta) as w:
+        for clave, titulo in hojas.items():
+            filas = [
+                [v, "n", "p", celdas.get(v, "1 Sí\n2 No")] for v in VARIABLES[clave][1]
+            ]
+            pd.DataFrame([["INEC", None, None, None], *filas]).to_excel(
+                w, sheet_name=titulo, index=False, header=False
+            )
+    return ruta
+
+
+def test_censo_diccionario(tmp_path):
+    cat = catalogo_censo(_diccionario_censo(
+        tmp_path / "d.xlsx", M03="0-120\n0 Menores de 1 año\n999 Se ignora", P03="0 -120\n0 Menores de 1 año",
+        E01="2010-2023\n9999. Se ignora", E04="De acuerdo al Código Uniforme\n999999 Se ignora",
+        GEDAD="2 De 1 a 4 años \n22 100 años o más\n"))  # fmt: skip
+    assert {c: d for (v, c), d in cat.items() if v == "M03"} == {"0": "Menores de 1 año", "999": "Se ignora"}  # fmt: skip
+    assert cat["E01", "9999"] == "Se ignora" and cat["NBI", "1"] == "Sí"
+    assert (
+        cat["GEDAD", "2"] == "De 1 a 4 años" and cat["GEDAD", "22"] == "100 años o más"
+    )
+    assert not any(v == "E04" for v, _ in cat)
+
+
+@pytest.mark.parametrize("celda", ["1 Sí\nsin código", "1 Sí\n1 No"])
+def test_censo_diccionario_no_adivina(tmp_path, celda):
+    with pytest.raises(ValueError, match="V01"):
+        catalogo_censo(_diccionario_censo(tmp_path / "d.xlsx", V01=celda))
+
+
+def test_censo_paises(tmp_path):
+    p = tmp_path / "a.xlsx"
+    pd.DataFrame([["INEC", None, None, None], ["CÓDIGO", "DESCRIPCIÓN", None, "CÓDIGO"],
+                  [881032, "ARGENTINA ", None, 8810], [999999, "SE IGNORA", None, None],
+                  ["Elaboración: INEC", None, None, None]]).to_excel(p, sheet_name="PAÍSES", index=False, header=False)  # fmt: skip
+    assert paises(p) == {("E04", "881032"): "ARGENTINA", ("E04", "999999"): "SE IGNORA"}
 
 
 def test_iem_422_marcas_de_nota_y_registro_oficial():

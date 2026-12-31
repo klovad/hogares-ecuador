@@ -20,8 +20,9 @@ Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
   - [x] canasta 1982–1999 en consumo (`sql/15`, 2026-12-25): viene en dólares corrientes, convertida por el INEC con el tipo de cambio de cada mes (`docs/fuentes/inec_canasta.md`);
   - [ ] canasta: averiguar con el INEC el salto de −17,6% entre junio y julio de 2000;
   - [x] remesas por país enlazadas a `ref.dim_pais` (`sql/13` y `sql/14`, 2026-12-16): 736 SUDÁN por `ref.alias_codigo_pais`; 689 KOSOVO queda `PAIS_SIN_CODIGO_ISO`.
-- [ ] Conciliar `ENE_F2`: la ENEMDU 2025 expande a 18,86 M y la proyección del INEC da 18,10 M (+4%). Averiguar con qué proyección expande el INEC antes de ajustar la regla.
-- [ ] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`) y vistas de indicadores con nombre (NBI, déficit habitacional).
+- [x] Conciliar `ENE_F2` (2026-12-29, `sql/16`): la ENEMDU se expande con una proyección anterior al Censo 2022; tolerancia de ±6%.
+- [x] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`; 2026-12-29, `sql/16`).
+- [ ] Vistas del censo con nombre: NBI, déficit habitacional y analfabetismo por cantón.
 - [ ] MIES: cargar los meses anteriores (bajar `PRIMER_ANIO`; unos 277 MB por mes).
 
 ## Fase 2
