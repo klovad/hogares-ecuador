@@ -39,7 +39,35 @@
 - **Lectura estricta:** si una línea no tiene la forma `código descripción`, o un código tiene dos descripciones, la carga se detiene.
 - **Regla `CEN_D1` (WARN):** todo código categórico del censo existe en `dim_categoria`.
 
-**Pendiente:**
+## Vistas por cantón (`sql/17`, 2026-12-31)
 
-1. Vistas por cantón de NBI, déficit habitacional y analfabetismo, con su denominador (excluyen los vacíos). NBI queda validada contra el INEC; las otras dos deben contrastarse antes de publicarse.
-2. Enlace de E04 con `ref.dim_pais`: los 3 últimos dígitos son el código de Naciones Unidas, según el propio anexo, y coinciden con el código ISO en 157 de 165. Falta documentar los otros 8.
+Una fila por cantón, con casos, denominador y porcentaje. Los vacíos quedan fuera del denominador. Para una provincia o el país se suman los conteos; no se promedian los porcentajes.
+
+| Vista | Unidad y denominador | Resultado nacional | Contraste |
+|---|---|---|---|
+| `vw_censo_nbi_canton` | personas con NBI calculado | 6.713.750 de 16.884.398 (39,8%) | igual al documento del INEC |
+| `vw_censo_deficit_habitacional_canton` | viviendas particulares ocupadas (`V01` ≤ 8, `V0201R` = 1) | 2.338.493 de 5.062.650 (46,2%) | la fórmula de la ficha del INEC, aplicada al microdato, reproduce `DEF_HAB` en todas las viviendas |
+| `vw_censo_analfabetismo_canton` | personas de 15 años o más | 472.228 de 12.625.997 (3,7%) | igual a la nota del INEC: urbano 160.708, rural 311.520 |
+
+- **Analfabetismo:** `ANALF` se calcula desde los 5 años. Su conteo en `fact_censo_canton_variable` (803.418) incluye niños y no sirve para la tasa oficial. Por eso `fact_censo_canton_analfabetismo` lo cruza con el grupo de edad (`GEDAD`).
+- **Déficit, dos versiones publicadas:** la prensa cita 1.595.162 viviendas con déficit cualitativo y 743.331 con cuantitativo; la base da 1.610.804 y 727.689. La diferencia, 15.642, son exactamente las viviendas con techo irrecuperable, paredes recuperables y piso aceptable. La ficha del INEC aclara que son recuperables y que la matriz original decía otra cosa. El total no cambia. Se usa `DEF_HAB` tal como viene.
+- **Reglas:** `CEN_C1` (ERROR), los tres totales nacionales coinciden con los de esta tabla; `CEN_J2` (ERROR), el cruce por edad suma lo mismo que `ANALF`.
+- **Límites:** 240.528 viviendas ocupadas (4,8%) tienen datos imputados por el INEC (`IMP_VOPA` = 1). El estado de techo, paredes y piso es la opinión del informante, según la ficha.
+
+### Emigrantes por país de destino
+
+`vw_censo_emigrantes_canton_pais`: cantón × país de destino (E04). Según el anexo de clasificadores, los 3 últimos dígitos del código son los de Naciones Unidas. El enlace a `ref.dim_pais` queda en `dim_pais_reportado` (fuente `inec_censo`).
+
+| Estado | Códigos usados | Emigrantes |
+|---|---|---|
+| `RESUELTA` | 157 | 124.108 (99,3%) |
+| `AGREGADO_NO_PAIS` | 7 | 245 (0,2%) |
+| `NO_RESUELTA` | 2 | 639 (0,5%): 638 con país ignorado (`999999`) y 1 en la Franja de Gaza (`883274`) |
+
+- **`AGREGADO_NO_PAIS`:** los grupos «otras naciones de…» y «zonas no especificadas», más dos territorios que Naciones Unidas dividió en códigos nuevos: Serbia y Montenegro (`882891`) e Islas del Canal (`882830`). No se reparten entre países.
+- **Franja de Gaza:** no se encontró evidencia oficial para unirla a Palestina en `ref`.
+- **Regla `CEN_P1` (WARN):** avisa si aparece otro código sin resolver.
+
+Códigos de Naciones Unidas: [estándar M49](https://unstats.un.org/unsd/methodology/m49/).
+
+Fuentes: [ficha del déficit habitacional](https://www.censoecuador.gob.ec/wp-content/uploads/2024/12/17_Porcentaje_de_Viviendas_en_Condicion_de_Deficit_Habitacional.pdf), [nota del INEC sobre analfabetismo](https://www.ecuadorencifras.gob.ec/institucional/reduccion-del-analfabetismo-en-ecuador-mas-de-199-000-personas-libres-de-esta-condicion-desde-2010/), [cifras de déficit en prensa](https://www.primicias.ec/revistagestion/analisis/vivienda-casa-demolicion-problemas-deficit-habitacional-ecuador-103446/).

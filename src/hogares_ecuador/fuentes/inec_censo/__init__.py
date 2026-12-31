@@ -23,7 +23,7 @@ from nucleo_ecuador.carga import upsert_via_temp
 from nucleo_ecuador.fuente import Archivo, Fuente, ResultadoCarga
 
 from hogares_ecuador.config.settings import RAW_DIR
-from hogares_ecuador.nucleo import descarga, meta
+from hogares_ecuador.nucleo import descarga, meta, refresco
 from hogares_ecuador.nucleo.geografia import Ubicacion, registrar_ubicaciones
 
 log = logging.getLogger(__name__)
@@ -56,6 +56,9 @@ VARIABLES = {
     "Emigracion": ("EMIGRANTE", ["E01", "E02", "E04"]),
     "Mortalidad": ("FALLECIDO", ["M03", "M04"]),
 }
+# La tasa oficial de analfabetismo es de 15 años o más y ANALF se calcula desde los 5.
+CRUCE = ("GEDAD", "ANALF")
+REFRESCO = Path(__file__).with_name("refresco.sql")
 COLUMNAS = [
     "ubicacion_codigo",
     "censo",
@@ -69,9 +72,11 @@ COLUMNAS = [
 BLOQUE = 1_000_000
 
 
-def contar(archivo, unidad: str, variables: list[str]) -> Counter:
-    """Counter[(canton, area, variable, codigo)] leyendo el CSV por bloques."""
+def contar(archivo, variables: list[str]) -> tuple[Counter, Counter]:
+    """Lee el CSV por bloques y cuenta por (canton, area, variable, codigo) y, si están las dos
+    variables de CRUCE, por (canton, area, gedad, analf)."""
     c: Counter = Counter()
+    cruce: Counter = Counter()
     for ch in pd.read_csv(archivo, sep=";", dtype=str, keep_default_na=False, chunksize=BLOQUE,
                           encoding="latin-1", usecols=["CANTON", "AUR", *variables]):  # fmt: skip
         ch = ch.apply(lambda s: s.str.strip())
@@ -80,7 +85,10 @@ def contar(archivo, unidad: str, variables: list[str]) -> Counter:
         for v in variables:
             for (cant, aur, cod), n in ch.groupby(["CANTON", "AUR", v]).size().items():
                 c[(cant, aur, v, cod)] += int(n)
-    return c
+        if set(CRUCE) <= set(variables):
+            for llave, n in ch.groupby(["CANTON", "AUR", *CRUCE]).size().items():
+                cruce[llave] += int(n)
+    return c, cruce
 
 
 def _sin_tildes(s: str) -> str:
@@ -172,6 +180,7 @@ class InecCenso(Fuente):
     def cargar(self, conn: psycopg.Connection, archivos: list[Archivo], corrida_id: int,
                reprocesar: bool = False) -> ResultadoCarga:  # fmt: skip
         res = ResultadoCarga()
+        cargado = False
         for a in archivos:
             source_file = meta.ruta_relativa(a.destino)
             sha = meta.sha256_archivo(a.destino)
@@ -190,8 +199,9 @@ class InecCenso(Fuente):
                 log.info("%s: %d categorías", a.destino.name, len(cat))
                 res.filas += len(cat)
                 res.cambiadas += cambiadas
+                cargado = True
                 continue
-            filas = []
+            filas, filas_cruce = [], []
             with zipfile.ZipFile(a.destino) as z:
                 for n in z.namelist():
                     clave = next((k for k in VARIABLES if k in n), None)
@@ -199,7 +209,7 @@ class InecCenso(Fuente):
                         continue
                     unidad, variables = VARIABLES[clave]
                     with z.open(n) as f:
-                        c = contar(f, unidad, variables)
+                        c, cruce = contar(f, variables)
                     total = sum(v for k, v in c.items() if k[2] == "_TOTAL")
                     log.info(
                         "%s: %d registros, %d celdas",
@@ -209,6 +219,8 @@ class InecCenso(Fuente):
                     )
                     filas += [(cant.zfill(4), CENSO, aur, unidad, var, cod, casos, source_file)
                               for (cant, aur, var, cod), casos in c.items()]  # fmt: skip
+                    filas_cruce += [(cant.zfill(4), CENSO, aur, gedad, analf, casos, source_file)
+                                    for (cant, aur, gedad, analf), casos in cruce.items()]  # fmt: skip
             df = pd.DataFrame(filas, columns=COLUMNAS)
             registrar_ubicaciones(
                 conn,
@@ -232,6 +244,18 @@ class InecCenso(Fuente):
             _, cambiadas = upsert_via_temp(conn, "hogares", "fact_censo_canton_variable", cols, cols[:6],
                                            ["casos_n", "source_file"], df[cols].itertuples(index=False, name=None),
                                            actualiza_fecha=False)  # fmt: skip
+            cols = [
+                "ubicacion_id",
+                "censo",
+                "area",
+                "gedad",
+                "analf",
+                "casos_n",
+                "source_file",
+            ]
+            _, cruce_cambiadas = upsert_via_temp(conn, "hogares", "fact_censo_canton_analfabetismo", cols, cols[:5],
+                                                 cols[5:], [(ids[f[0]], *f[1:]) for f in filas_cruce],
+                                                 actualiza_fecha=False)  # fmt: skip
             meta.registrar_archivo(
                 conn,
                 source_file,
@@ -239,9 +263,12 @@ class InecCenso(Fuente):
                 self.nombre,
                 a.tipo_reporte,
                 a.fecha_corte,
-                len(df),
+                len(df) + len(filas_cruce),
                 corrida_id,
             )
-            res.filas += len(df)
-            res.cambiadas += cambiadas
+            res.filas += len(df) + len(filas_cruce)
+            res.cambiadas += cambiadas + cruce_cambiadas
+            cargado = True
+        if cargado:
+            refresco.ejecutar(conn, REFRESCO)
         return res

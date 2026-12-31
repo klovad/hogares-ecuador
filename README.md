@@ -11,7 +11,7 @@ que explica cómo se conecta con los demás temas.
 | Tema | Qué hay | Fuente |
 |---|---|---|
 | Población | Estimada y proyectada por cantón, edad y sexo, 2010–2035 | INEC |
-| Censo 2022 | Conteos por cantón | INEC |
+| Censo 2022 | Conteos por cantón; pobreza por NBI, déficit habitacional, analfabetismo y emigrantes por país | INEC |
 | Empleo y pobreza | Encuesta ENEMDU 2025 e indicadores | INEC |
 | Precios | Índice de precios al consumidor; el general, desde 1969 | INEC |
 | Costo de vida | Canasta básica y salario básico | INEC y BCE |

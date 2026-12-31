@@ -1,6 +1,8 @@
 """Tests de los parsers con datos sintéticos que reproducen el formato real de cada fuente
 (docs/fuentes/*.md). No usan red ni base."""
 
+import io
+
 import pandas as pd
 import pytest
 from nucleo_ecuador.refresco import sentencias
@@ -12,7 +14,7 @@ from hogares_ecuador.fuentes.inec_canasta import (
     parsear_serie,
     version,
 )
-from hogares_ecuador.fuentes.inec_censo import VARIABLES, paises
+from hogares_ecuador.fuentes.inec_censo import VARIABLES, contar, paises
 from hogares_ecuador.fuentes.inec_censo import catalogo as catalogo_censo
 from hogares_ecuador.fuentes.inec_enemdu import personas
 from hogares_ecuador.fuentes.inec_ipc import parser as ipc
@@ -206,6 +208,18 @@ def test_censo_paises(tmp_path):
                   [881032, "ARGENTINA ", None, 8810], [999999, "SE IGNORA", None, None],
                   ["Elaboración: INEC", None, None, None]]).to_excel(p, sheet_name="PAÍSES", index=False, header=False)  # fmt: skip
     assert paises(p) == {("E04", "881032"): "ARGENTINA", ("E04", "999999"): "SE IGNORA"}
+
+
+def test_censo_cuenta_y_cruza_analfabetismo_con_edad():
+    csv = (
+        "CANTON;AUR;GEDAD;ANALF;OTRA\n"
+        "0101;1;4;1;x\n0101;1;5;1;x\n0101;1;5;2;x\n0101;1;5;2;x\n0101;2;1; ;x\n"
+    ).encode("latin-1")
+    c, cruce = contar(io.BytesIO(csv), ["GEDAD", "ANALF"])
+    assert c["0101", "1", "_TOTAL", ""] == 4 and c["0101", "1", "ANALF", "1"] == 2
+    assert cruce == {("0101", "1", "4", "1"): 1, ("0101", "1", "5", "1"): 1,
+                     ("0101", "1", "5", "2"): 2, ("0101", "2", "1", ""): 1}  # fmt: skip
+    assert not contar(io.BytesIO(csv), ["GEDAD"])[1]
 
 
 def test_iem_422_marcas_de_nota_y_registro_oficial():

@@ -22,7 +22,7 @@ Alcance: personas y hogares. Lo global está en `../economia-ecuador-docs/`.
   - [x] remesas por país enlazadas a `ref.dim_pais` (`sql/13` y `sql/14`, 2026-12-16): 736 SUDÁN por `ref.alias_codigo_pais`; 689 KOSOVO queda `PAIS_SIN_CODIGO_ISO`.
 - [x] Conciliar `ENE_F2` (2026-12-29, `sql/16`): la ENEMDU se expande con una proyección anterior al Censo 2022; tolerancia de ±6%.
 - [x] Diccionario oficial del censo 2022 → `dim_categoria` (fuente `inec_censo`; 2026-12-29, `sql/16`).
-- [ ] Vistas del censo con nombre: NBI, déficit habitacional y analfabetismo por cantón.
+- [x] Vistas del censo por cantón: NBI, déficit habitacional, analfabetismo y emigrantes por país (2026-12-31, `sql/17`).
 - [ ] MIES: cargar los meses anteriores (bajar `PRIMER_ANIO`; unos 277 MB por mes).
 
 ## Fase 2
