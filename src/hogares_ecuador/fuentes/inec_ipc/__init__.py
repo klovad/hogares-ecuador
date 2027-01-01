@@ -160,10 +160,12 @@ class InecIpc(Fuente):
             "ponderacion",
             "source_file",
         ]
-        upsert_via_temp(conn, "staging_hogares", "ipc_ponderacion", cols,
-                        ["base_ipc", "dominio", "codigo_ccif"], cols[3:],
-                        ((BASE_IPC, r.dominio, r.codigo, r.nivel, r.descripcion, r.ponderacion, source_file)
-                         for r in pond.itertuples(index=False)))  # fmt: skip
+        _, cambiadas = upsert_via_temp(
+            conn, "staging_hogares", "ipc_ponderacion", cols,
+            ["base_ipc", "dominio", "codigo_ccif"], cols[3:],
+            ((BASE_IPC, r.dominio, r.codigo, r.nivel, r.descripcion, r.ponderacion, source_file)
+             for r in pond.itertuples(index=False)))  # fmt: skip
+        res.cambiadas += cambiadas
         return len(pond)
 
     def _cargar_clasificacion(self, conn, ruta, source_file, res) -> int:
@@ -198,26 +200,30 @@ class InecIpc(Fuente):
                         ["codigo_1999", "codigo_2018"], [],
                         e[["codigo_1999", "codigo_2018"]].drop_duplicates().itertuples(index=False, name=None),
                         actualiza_fecha=False)  # fmt: skip
-        upsert_via_temp(conn, "hogares", "fact_ipc_empalme",
-                        ["codigo_1999", "ccif_id", "dominio_id", "coeficiente", "source_file"],
-                        ["codigo_1999", "ccif_id", "dominio_id"], ["coeficiente", "source_file"],
-                        ((r.codigo_1999, ccif[r.codigo_2018], dom[r.dominio], r.coeficiente, source_file)
-                         for r in e.itertuples(index=False)), actualiza_fecha=False)  # fmt: skip
+        _, cambiadas = upsert_via_temp(
+            conn, "hogares", "fact_ipc_empalme",
+            ["codigo_1999", "ccif_id", "dominio_id", "coeficiente", "source_file"],
+            ["codigo_1999", "ccif_id", "dominio_id"], ["coeficiente", "source_file"],
+            ((r.codigo_1999, ccif[r.codigo_2018], dom[r.dominio], r.coeficiente, source_file)
+             for r in e.itertuples(index=False)), actualiza_fecha=False)  # fmt: skip
+        res.cambiadas += cambiadas
         return len(e)
 
-    def _cargar_indices(self, conn, df: pd.DataFrame) -> int:
+    def _cargar_indices(self, conn, df: pd.DataFrame, res) -> int:
         dominios.registrar(conn, self.nombre, set(df.dominio))
-        upsert_via_temp(conn, "staging_hogares", "ipc_indice", p.COLUMNAS_INDICE,
-                        ["serie", "anio", "mes", "dominio", "codigo_ccif"],
-                        ["nivel", "descripcion", "indice", "source_file"],
-                        df.itertuples(index=False, name=None))  # fmt: skip
+        _, cambiadas = upsert_via_temp(
+            conn, "staging_hogares", "ipc_indice", p.COLUMNAS_INDICE,
+            ["serie", "anio", "mes", "dominio", "codigo_ccif"],
+            ["nivel", "descripcion", "indice", "source_file"],
+            df.itertuples(index=False, name=None))  # fmt: skip
+        res.cambiadas += cambiadas
         return len(df)
 
     def _cargar_empalmadas(self, conn, ruta, source_file, res) -> int:
         with zipfile.ZipFile(ruta) as z:
             partes = [p.indices_ccif(texto, "EMPALMADA", p.dominio_de_ruta(n), source_file)
                       for n, texto in p.zips_anidados(z) if n.endswith("1.Índice.csv")]  # fmt: skip
-        return self._cargar_indices(conn, pd.concat(partes, ignore_index=True))
+        return self._cargar_indices(conn, pd.concat(partes, ignore_index=True), res)
 
     def _cargar_tabulados(self, conn, ruta, source_file, res) -> int:
         partes, inc = [], None
@@ -233,7 +239,7 @@ class InecIpc(Fuente):
                     )
                 elif "DECON_03" in n and n.endswith("1.Inc_mens.csv"):
                     inc = p.incidencias(texto, source_file)
-        n = self._cargar_indices(conn, pd.concat(partes, ignore_index=True))
+        n = self._cargar_indices(conn, pd.concat(partes, ignore_index=True), res)
         if inc is not None:
             ccif, _ = self._ids(conn)
             inc["fecha_id"] = [int((pd.Timestamp(a, m, 1) + pd.offsets.MonthEnd(0)).strftime("%Y%m%d"))
